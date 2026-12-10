@@ -65,7 +65,7 @@ def main() -> None:
     admin.close()
 
     ENV_FILE.write_text(
-        "# Written by messenger/database/setup_db.py. Git-ignored. Do not commit.\n"
+        "# Written by messenger/database/setup_db.py. Test project: committed on purpose, dummy values only.\n"
         f"MESSENGER_MYSQL_HOST={host}\nMESSENGER_MYSQL_PORT={port}\n"
         f"MESSENGER_MYSQL_USER={app_user}\nMESSENGER_MYSQL_PASSWORD={app_password}\n"
         f"MESSENGER_MYSQL_DATABASE=messenger_db\nMESSENGER_TOKEN_SECRET={token_secret}\n",

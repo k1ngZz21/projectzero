@@ -33,7 +33,7 @@ The detailed diagram with every port is in [01-system-architecture.md](../diagra
 
 | File | Responsibility |
 |---|---|
-| `config.py` | Reads environment variables, plus an optional git-ignored `.env` written by the setup script. |
+| `config.py` | Reads environment variables, plus an optional `.env` written by the setup script (committed: dummy test values only). |
 | `db.py` | Opens connections. Booking also defines validators and indexes (`ensure_schema`) and generates future slots (`ensure_slots`). |
 | `security.py` (Messenger, Booking) | bcrypt password hashing. HMAC-SHA256 signed bearer tokens (`id.expiry.signature`). |
 | `transactions.py` / `booking_tx.py` / `stock.py` | The transactional operations, each with a step log for the demonstration page. |

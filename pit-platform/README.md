@@ -87,7 +87,7 @@ python -m venv .venv
 
 ## 3. Database configuration
 
-All settings come from environment variables. The setup scripts also write each API's private `.env` file. These files are git-ignored.
+All settings come from environment variables. The setup scripts also write each API's private `.env` file. This is a test project, so these files are committed. They hold dummy test credentials only.
 
 | Variable | Default | Used by |
 |---|---|---|
@@ -139,6 +139,8 @@ The script opens six titled windows and then runs `scripts\check_services.py`. T
 | Messenger | `alice`, `bob`, `carol`, `dave` (username or email) | `password123` |
 | Booking | `maria@example.com`, `jose@example.com` | `password123` |
 | Inventory | no login (type an operator name on each stock movement) | |
+| MySQL / MariaDB `127.0.0.1:3307` (admin, dummy) | `dummy_admin` | `dummy_admin_123` |
+| MySQL / MariaDB `127.0.0.1:3307` (Messenger API) | `messenger_app` | see `messenger\backend\.env` |
 
 You can also register new accounts in Messenger and Booking.
 

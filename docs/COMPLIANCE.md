@@ -25,7 +25,7 @@ Status as of 2026-12-10. "Verified" means it was run on this machine: by the aut
 | 4 | Architecture, ERD, SQLite schema, Mongo document diagram, transaction flow | ✅ | `docs/ARCHITECTURE.md` (Mermaid, matches the code) |
 | 5 | Original feature: Message Context Cards (category, priority, expiry, description) | ✅ Verified | stored in MongoDB (validated), drafts/queue in SQLite; Context Board UI + `/context-cards` endpoint + tests |
 | 6 | Responsive, clean UI with empty/loading/error states | ✅ | screenshots 01–06 (06 = 400px mobile) |
-| 7 | Password hashing, parameterized SQL, env-based credentials, no secrets in frontend | ✅ Verified | bcrypt test; SQL-injection test; `.env` git-ignored; least-privilege DB user |
+| 7 | Password hashing, parameterized SQL, env-based credentials, no secrets in frontend | ✅ Verified | bcrypt test; SQL-injection test; `.env` holds dummy test credentials only (committed on purpose); least-privilege DB user |
 | 8 | Tests: users, conversations, messages, drafts, history, edit/delete, DB failure, invalid input, commit, rollback, sync | ✅ 36/36 pass | `npm test` |
 | 9 | Deliverables: code, docs, setup/run/test instructions, screenshots, presentation guide | ✅ | `README.md`, `docs/` |
 

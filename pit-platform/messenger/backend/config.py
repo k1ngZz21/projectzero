@@ -1,7 +1,7 @@
 """Messenger API settings.
 
 Values come from environment variables. A `.env` file next to this module
-(written by setup_db.py, git-ignored) is loaded first; real environment
+(written by setup_db.py; dummy test values) is loaded first; real environment
 variables win over it.
 """
 import os

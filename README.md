@@ -63,7 +63,7 @@ Edit `.env`:
 * `MYSQL_USER` / `MYSQL_PASSWORD`: the app account the setup script creates. Choose any strong password.
 * `MONGO_URI` (default `mongodb://127.0.0.1:27017/?replicaSet=rs0`).
 
-`.env` is git-ignored. No credentials are hard-coded, and none are sent to the browser.
+This is a test project, so `.env` is committed. It holds dummy credentials only (MySQL admin `dummy_admin` / `dummy_admin_123`, a local MariaDB test account). No credentials are sent to the browser.
 
 ## 4. Create the databases
 

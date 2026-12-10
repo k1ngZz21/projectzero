@@ -30,7 +30,7 @@ def write_env() -> None:
                                                      "mongodb://127.0.0.1:27017/?replicaSet=rs0"))
     values.setdefault("BOOKING_MONGO_DB", "booking_db")
     values.setdefault("BOOKING_TOKEN_SECRET", secrets.token_urlsafe(48))
-    ENV_FILE.write_text("# Written by booking/database/setup_db.py. Git-ignored. Do not commit.\n" +
+    ENV_FILE.write_text("# Written by booking/database/setup_db.py. Test project: committed on purpose, dummy values only.\n" +
                         "".join(f"{k}={v}\n" for k, v in values.items()), encoding="utf-8")
     for k, v in values.items():
         os.environ.setdefault(k, v)

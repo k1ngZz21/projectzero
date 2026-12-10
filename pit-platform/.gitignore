@@ -2,10 +2,6 @@
 __pycache__/
 .pytest_cache/
 *.pyc
-# Generated credentials (setup_db.py writes these)
-messenger/backend/.env
-booking/backend/.env
-inventory/backend/.env
 # SQLite database files
 inventory/database/*.db
 inventory/database/*.db-wal

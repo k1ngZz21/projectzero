@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay · Messenger</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2314181f'/><path d='M8 10h16v9H14l-6 5z' fill='%23f2b134'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Sign in / register -->
+  <main id="auth" class="auth" hidden>
+    <section class="auth-card">
+      <div class="brand"><span class="brand-mark"></span>Relay</div>
+      <p class="auth-tag">Team messaging with priority you can see.</p>
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab active" data-auth-tab="login">Sign in</button>
+        <button role="tab" class="tab" data-auth-tab="register">Create account</button>
+      </div>
+      <form id="login-form" class="form">
+        <label>Username or email<input name="login" required autocomplete="username"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="btn primary" type="submit">Sign in</button>
+        <p class="hint">Demo accounts: alice, bob, carol, dave · password <code>password123</code></p>
+      </form>
+      <form id="register-form" class="form" hidden>
+        <label>Display name<input name="display_name" required maxlength="80"></label>
+        <label>Username<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" title="Letters, numbers and underscore"></label>
+        <label>Email<input name="email" type="email" required maxlength="120"></label>
+        <label>Password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+        <button class="btn primary" type="submit">Create account</button>
+      </form>
+      <p id="auth-error" class="form-error" role="alert"></p>
+    </section>
+  </main>
+
+  <!-- Application -->
+  <div id="app" class="shell" hidden>
+    <nav class="rail" aria-label="Main">
+      <div class="rail-logo" title="Relay"><span class="brand-mark"></span></div>
+      <button class="rail-btn active" data-view="chats" title="Chats"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chats</span></button>
+      <button class="rail-btn" data-view="search" title="Search messages"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg><span>Search</span></button>
+      <button class="rail-btn" data-view="profile" title="Profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Profile</span></button>
+      <button class="rail-btn" data-view="tx" title="Transaction demo"><svg viewBox="0 0 24 24"><path d="M5 7h11l-3-3M19 17H8l3 3"/></svg><span>TX Lab</span></button>
+      <div class="rail-spacer"></div>
+      <button class="rail-me" id="rail-me" title="Signed in"></button>
+    </nav>
+
+    <!-- Chats view -->
+    <section class="view view-chats active" data-view-panel="chats">
+      <aside class="convo-pane">
+        <header class="pane-head">
+          <h1>Chats</h1>
+          <div class="head-actions">
+            <button class="icon-btn" id="new-direct" title="New direct chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button class="btn small" id="new-group">New group</button>
+          </div>
+        </header>
+        <div class="pane-filter"><input id="convo-filter" type="search" placeholder="Filter conversations" aria-label="Filter conversations"></div>
+        <ul id="convo-list" class="convo-list" aria-label="Conversations"></ul>
+      </aside>
+
+      <section class="chat-pane" id="chat-pane">
+        <div class="empty-state" id="chat-empty">
+          <h2>No conversation open</h2>
+          <p>Pick a chat on the left, or start a new one.</p>
+        </div>
+        <div class="chat" id="chat" hidden>
+          <header class="chat-head">
+            <button class="icon-btn back" id="chat-back" title="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <div class="avatar" id="chat-avatar"></div>
+            <div class="chat-title"><h2 id="chat-name"></h2><p id="chat-sub"></p></div>
+            <div class="seg" id="priority-filter" role="group" aria-label="Show">
+              <button class="active" data-pf="">All</button><button data-pf="important">Important</button><button data-pf="urgent">Urgent</button>
+            </div>
+            <button class="icon-btn" id="chat-info" title="Conversation details"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+          </header>
+          <div class="urgent-strip" id="urgent-strip" hidden></div>
+          <div class="messages" id="messages" aria-live="polite"></div>
+          <form class="composer" id="composer">
+            <div class="prio-pick" role="radiogroup" aria-label="Message priority">
+              <label><input type="radio" name="priority" value="normal" checked><span>Normal</span></label>
+              <label class="p-important"><input type="radio" name="priority" value="important"><span>Important</span></label>
+              <label class="p-urgent"><input type="radio" name="priority" value="urgent"><span>Urgent</span></label>
+            </div>
+            <div class="composer-row">
+              <textarea id="composer-input" rows="1" maxlength="4000" placeholder="Write a message" aria-label="Message"></textarea>
+              <button class="btn primary" type="submit" id="send-btn">Send</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <aside class="details" id="details" hidden></aside>
+    </section>
+
+    <!-- Search view -->
+    <section class="view view-search" data-view-panel="search">
+      <div class="page">
+        <header class="page-head"><h1>Search messages</h1><p>Searches every conversation you belong to.</p></header>
+        <form id="search-form" class="search-bar">
+          <input name="q" type="search" placeholder="Words to find" required maxlength="100" aria-label="Search text">
+          <select name="priority" aria-label="Priority"><option value="">Any priority</option><option value="important">Important</option><option value="urgent">Urgent</option><option value="normal">Normal</option></select>
+          <button class="btn primary">Search</button>
+        </form>
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </section>
+
+    <!-- Profile view -->
+    <section class="view view-profile" data-view-panel="profile">
+      <div class="page narrow">
+        <header class="page-head"><h1>Your profile</h1><p>Other people see your name, bio, colour and status.</p></header>
+        <div class="profile-card">
+          <div class="avatar xl" id="profile-avatar"></div>
+          <div><h2 id="profile-name"></h2><p class="muted" id="profile-handle"></p><p class="muted small" id="profile-joined"></p></div>
+        </div>
+        <form id="profile-form" class="form">
+          <label>Display name<input name="display_name" required maxlength="80"></label>
+          <label>Bio<textarea name="bio" maxlength="280" rows="3"></textarea></label>
+          <div class="form-row">
+            <label>Status<select name="status"><option value="online">Online</option><option value="away">Away</option><option value="busy">Busy</option><option value="offline">Offline</option></select></label>
+            <label>Avatar colour<input name="avatar_color" type="color"></label>
+          </div>
+          <div class="form-actions"><button class="btn primary">Save profile</button><button class="btn ghost" type="button" id="logout">Sign out</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Transaction demo view -->
+    <section class="view view-tx" data-view-panel="tx">
+      <div class="page wide">
+        <header class="page-head">
+          <h1>Transaction lab · MySQL</h1>
+          <p>Scenario: create a group conversation. One InnoDB transaction inserts the conversation and its members, validates them, then commits. Any failure rolls everything back.</p>
+        </header>
+        <div class="tx-grid">
+          <section class="tx-card">
+            <h2>Run a scenario</h2>
+            <ol class="tx-plan">
+              <li><code>BEGIN</code></li>
+              <li><code>INSERT INTO conversations</code></li>
+              <li><code>INSERT INTO conversation_members</code> × 3</li>
+              <li>Validate member count</li>
+              <li><code>COMMIT</code> or <code>ROLLBACK</code></li>
+            </ol>
+            <div class="tx-buttons">
+              <button class="btn commit" id="tx-commit">Run COMMIT</button>
+              <button class="btn rollback" id="tx-rollback">Run ROLLBACK test</button>
+            </div>
+            <p class="small muted">The ROLLBACK test adds a third member whose user id does not exist. Its insert fails on <code>fk_members_user</code> after the conversation row and two members were already written.</p>
+            <div id="tx-status" class="tx-status idle">Ready. No transaction run yet.</div>
+          </section>
+          <section class="tx-card">
+            <h2>Before and after</h2>
+            <table class="kv" id="tx-compare"><thead><tr><th>Value</th><th>Before</th><th>After</th></tr></thead><tbody></tbody></table>
+            <div id="tx-probe" class="probe"></div>
+          </section>
+          <section class="tx-card span2">
+            <h2>Steps of the last transaction</h2>
+            <ol id="tx-steps" class="steps"><li class="muted">Run a scenario to see each statement.</li></ol>
+          </section>
+          <section class="tx-card span2">
+            <div class="card-head"><h2>Activity log</h2><button class="btn small ghost" id="tx-refresh">Refresh</button></div>
+            <table class="log" id="tx-log"><thead><tr><th>Time</th><th>Scenario</th><th>Outcome</th><th>Detail</th></tr></thead><tbody></tbody></table>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <header><h2 id="modal-title"></h2><button class="icon-btn" data-close title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

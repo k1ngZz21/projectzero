@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stockroom · Inventory</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='%23262b33'/><rect x='7' y='16' width='8' height='9' fill='%23d69e2e'/><rect x='17' y='16' width='8' height='9' fill='%23d69e2e'/><rect x='12' y='6' width='8' height='9' fill='%23e8e4da'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="side">
+      <div class="brand"><span class="crate"></span><div><strong>Stockroom</strong><small>Inventory · SQLite</small></div></div>
+      <nav aria-label="Main">
+        <a href="#dashboard" data-nav="dashboard">Dashboard</a>
+        <a href="#products" data-nav="products">Products</a>
+        <a href="#categories" data-nav="categories">Categories</a>
+        <a href="#movements" data-nav="movements">Movement tracker</a>
+        <a href="#tx" data-nav="tx">Transaction lab</a>
+      </nav>
+      <div class="side-foot">
+        <label>Operator<input id="operator" maxlength="60" aria-label="Operator name"></label>
+        <span id="api-status" class="api-status">Checking API…</span>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <h1 id="page-title">Dashboard</h1>
+        <div class="top-actions">
+          <button class="btn" data-move="in">Stock in</button>
+          <button class="btn" data-move="out">Stock out</button>
+          <button class="btn primary" data-new-product>Add product</button>
+        </div>
+      </header>
+
+      <!-- Dashboard -->
+      <section class="view" data-view="dashboard">
+        <div class="kpis" id="kpis"></div>
+        <div class="grid2">
+          <section class="panel">
+            <div class="panel-head"><h2>Low-stock alerts</h2><a href="#products?status=low">View all</a></div>
+            <div id="alerts"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Units moved · last 14 days</h2><span class="legend"><i class="in"></i>In <i class="out"></i>Out</span></div>
+            <div id="chart" class="chart"></div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Stock value by category</h2></div>
+            <table class="tbl" id="by-cat"></table>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2>Recent movements</h2><a href="#movements">Open tracker</a></div>
+            <table class="tbl" id="recent"></table>
+          </section>
+        </div>
+      </section>
+
+      <!-- Products -->
+      <section class="view" data-view="products">
+        <form class="filters" id="prod-filters">
+          <input name="q" type="search" placeholder="Search name, SKU or location" aria-label="Search products">
+          <select name="category_id" id="prod-cat" aria-label="Category"><option value="">All categories</option></select>
+          <select name="status" aria-label="Stock status"><option value="">Any stock level</option><option value="ok">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select>
+          <select name="sort" aria-label="Sort"><option value="name">Sort: name</option><option value="sku">Sort: SKU</option><option value="quantity">Sort: lowest stock</option><option value="value">Sort: stock value</option><option value="updated">Sort: recently changed</option></select>
+        </form>
+        <div class="panel flush"><div class="table-scroll"><table class="tbl products">
+          <thead><tr><th>SKU</th><th>Product</th><th>Category</th><th>Location</th><th class="num">Price</th><th>Stock</th><th class="num">Value</th><th></th></tr></thead>
+          <tbody id="prod-body"></tbody></table></div></div>
+      </section>
+
+      <!-- Categories -->
+      <section class="view" data-view="categories">
+        <div class="grid2 cat-grid">
+          <section class="panel">
+            <h2>Add category</h2>
+            <form class="form" id="cat-form">
+              <label>Name<input name="name" required maxlength="60"></label>
+              <label>Description<textarea name="description" rows="2" maxlength="280"></textarea></label>
+              <button class="btn primary">Add category</button>
+            </form>
+          </section>
+          <section class="panel flush"><table class="tbl" id="cat-table"></table></section>
+        </div>
+      </section>
+
+      <!-- Movements -->
+      <section class="view" data-view="movements">
+        <p class="lead">Every stock increase and decrease is written to <code>inventory_transactions</code> in the same transaction as the stock change, with its reason, date, quantity and the stock level before and after. The ledger is append-only: database triggers reject edits and deletes.</p>
+        <form class="filters" id="mov-filters">
+          <input name="q" type="search" placeholder="SKU, product, reason or reference" aria-label="Search movements">
+          <select name="type" aria-label="Type"><option value="">All types</option><option value="STOCK_IN">Stock in</option><option value="STOCK_OUT">Stock out</option><option value="ADJUSTMENT">Adjustment</option><option value="INITIAL">Opening stock</option></select>
+          <select name="product_id" id="mov-product" aria-label="Product"><option value="">All products</option></select>
+          <label class="inline">From <input name="from" type="date"></label>
+          <label class="inline">To <input name="to" type="date"></label>
+          <button class="btn ghost" type="reset">Clear</button>
+        </form>
+        <div class="panel flush"><div class="table-scroll"><table class="tbl ledger">
+          <thead><tr><th>#</th><th>When</th><th>Product</th><th>Type</th><th class="num">Qty</th><th class="num">Before</th><th class="num">After</th><th>Reason</th><th>Ref</th><th>By</th></tr></thead>
+          <tbody id="mov-body"></tbody></table></div>
+          <div class="pager" id="mov-pager"></div></div>
+      </section>
+
+      <!-- Transaction lab -->
+      <section class="view" data-view="tx">
+        <p class="lead">Scenario: stock-out. One SQLite transaction (<code>BEGIN IMMEDIATE</code>) checks the available stock, decreases <code>products.quantity</code> and inserts the movement history row. It commits both or rolls back both.</p>
+        <div class="grid2">
+          <section class="panel">
+            <h2>Run a scenario</h2>
+            <form class="form" id="tx-form">
+              <label>Product<select name="product_id" id="tx-product"></select></label>
+              <label>Quantity to remove<input name="quantity" type="number" min="1" value="1" required></label>
+              <label>ROLLBACK test type
+                <select name="mode"><option value="constraint">Failure after the UPDATE (history row violates CHECK)</option><option value="insufficient">Insufficient stock (request more than available)</option></select>
+              </label>
+            </form>
+            <div class="btn-row"><button class="btn commit" id="tx-commit">Run COMMIT</button><button class="btn rollback" id="tx-rollback">Run ROLLBACK test</button></div>
+            <ol class="plan"><li><code>BEGIN IMMEDIATE</code></li><li><code>SELECT quantity FROM products</code></li><li>Check stock ≥ quantity</li><li><code>UPDATE products SET quantity = quantity − n</code></li><li><code>INSERT INTO inventory_transactions</code></li><li><code>COMMIT</code> or <code>ROLLBACK</code></li></ol>
+            <div class="tx-status idle" id="tx-status">Ready. No transaction run yet.</div>
+          </section>
+          <section class="panel">
+            <h2>Before and after</h2>
+            <table class="tbl kv" id="tx-compare"><thead><tr><th>Value</th><th class="num">Before</th><th class="num">After</th></tr></thead><tbody></tbody></table>
+          </section>
+          <section class="panel span2"><h2>Steps of the last transaction</h2><ol class="steps" id="tx-steps"><li class="muted">Run a scenario to see each statement.</li></ol></section>
+          <section class="panel span2">
+            <div class="panel-head"><h2>Activity log</h2><button class="btn small" id="tx-refresh">Refresh</button></div>
+            <table class="tbl"><thead><tr><th>Time</th><th>Scenario</th><th>Outcome</th><th>Detail</th></tr></thead><tbody id="tx-log"></tbody></table>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawer" hidden><aside class="drawer" role="dialog" aria-modal="true"><div id="drawer-body"></div></aside></div>
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <header><h2 id="modal-title"></h2><button class="icon-btn" data-close aria-label="Close">×</button></header>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

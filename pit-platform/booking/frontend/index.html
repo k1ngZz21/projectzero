@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slotwise · Booking</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232f6b4f'/><rect x='7' y='9' width='18' height='16' rx='2' fill='none' stroke='%23fbf8f3' stroke-width='2.5'/><path d='M7 14h18' stroke='%23fbf8f3' stroke-width='2.5'/></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="logo" href="#services">Slotwise<span>.</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="#services" data-nav="services">Services</a>
+        <a href="#book" data-nav="book">Book</a>
+        <a href="#reservations" data-nav="reservations">My reservations</a>
+        <a href="#availability" data-nav="availability">Availability check</a>
+        <a href="#tx" data-nav="tx">Transaction lab</a>
+      </nav>
+      <div class="account" id="account"></div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Services -->
+    <section class="view" data-view="services">
+      <div class="hero">
+        <h1>Book studios, rooms and sessions without the back-and-forth.</h1>
+        <p>Every slot shows what is still free. If a booking would clash with one you already hold, Slotwise tells you before you confirm.</p>
+      </div>
+      <div class="toolbar">
+        <input id="svc-q" type="search" placeholder="Search services" aria-label="Search services">
+        <div class="chips" id="svc-cats"></div>
+      </div>
+      <div class="cards" id="svc-cards"></div>
+    </section>
+
+    <!-- Book -->
+    <section class="view" data-view="book">
+      <div class="book-head">
+        <div>
+          <p class="eyebrow">New reservation</p>
+          <h1 id="book-title">Choose a service</h1>
+          <p class="muted" id="book-meta"></p>
+        </div>
+        <select id="book-service" aria-label="Service"></select>
+      </div>
+      <div class="book-grid">
+        <section class="panel">
+          <div class="cal-head">
+            <button class="icon-btn" id="cal-prev" aria-label="Previous month">‹</button>
+            <h2 id="cal-title"></h2>
+            <button class="icon-btn" id="cal-next" aria-label="Next month">›</button>
+          </div>
+          <div class="cal" id="calendar"></div>
+          <div class="legend"><span><i class="lg free"></i>Free slots</span><span><i class="lg few"></i>Nearly full</span><span><i class="lg none"></i>Fully booked / closed</span></div>
+        </section>
+        <section class="panel">
+          <h2 id="slots-title">Pick a day</h2>
+          <div class="slots" id="slots"><p class="muted">Days with free slots are shaded on the calendar.</p></div>
+        </section>
+        <aside class="panel summary" id="summary">
+          <h2>Your booking</h2>
+          <p class="muted">Select a time slot to continue.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Reservations -->
+    <section class="view" data-view="reservations">
+      <div class="page-head"><h1>My reservations</h1><div class="stats" id="my-stats"></div></div>
+      <form class="filters" id="res-filters">
+        <input name="q" type="search" placeholder="Code, service or note" aria-label="Search reservations">
+        <select name="status" aria-label="Status"><option value="">All statuses</option><option value="confirmed">Confirmed</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
+        <select name="when" aria-label="When"><option value="">Any time</option><option value="upcoming">Upcoming</option><option value="past">Past</option></select>
+        <select name="service_id" aria-label="Service" id="res-service"><option value="">All services</option></select>
+        <label class="inline">From <input name="from" type="date"></label>
+        <label class="inline">To <input name="to" type="date"></label>
+        <select name="sort" aria-label="Sort"><option value="date_desc">Newest date first</option><option value="date_asc">Oldest date first</option><option value="created_desc">Recently booked</option></select>
+        <button class="btn ghost" type="reset">Clear</button>
+      </form>
+      <div class="table-wrap"><table class="res-table">
+        <thead><tr><th>Code</th><th>Service</th><th>Date</th><th>Time</th><th>Seats</th><th>Status</th><th></th></tr></thead>
+        <tbody id="res-body"></tbody>
+      </table></div>
+    </section>
+
+    <!-- Availability / conflicts -->
+    <section class="view" data-view="availability">
+      <div class="page-head"><h1>Smart Availability check</h1><button class="btn" id="audit-run">Run audit</button></div>
+      <p class="muted lead">The audit recounts every slot from its reservations and looks for any customer holding two overlapping bookings. Double bookings are blocked at write time; this page proves none slipped through and lists the attempts that were stopped.</p>
+      <div class="audit" id="audit"></div>
+    </section>
+
+    <!-- Transaction lab -->
+    <section class="view" data-view="tx">
+      <div class="page-head"><div><p class="eyebrow">MongoDB · replica set</p><h1>Transaction lab</h1></div></div>
+      <p class="muted lead">Scenario: create a booking. A client session starts a multi-document transaction, verifies the slot, inserts the reservation, increments the slot's booked count and writes a booking log. All of it commits together, or the transaction aborts and nothing is kept.</p>
+      <div class="tx-grid">
+        <section class="panel">
+          <h2>Run a scenario</h2>
+          <div id="tx-slot" class="tx-slot muted">Loading the slot used for the demo…</div>
+          <ol class="plan">
+            <li><code>startSession()</code></li><li><code>startTransaction()</code></li><li>Verify availability and conflicts</li>
+            <li><code>reservations.insertOne</code></li><li><code>availability.updateOne $inc booked</code></li>
+            <li><code>booking_logs.insertOne</code></li><li><code>commitTransaction()</code> or <code>abortTransaction()</code></li>
+          </ol>
+          <div class="btn-row"><button class="btn commit" id="tx-commit">Run COMMIT</button><button class="btn abort" id="tx-abort">Run ABORT test</button></div>
+          <p class="small muted">The ABORT test writes the booking log with <code>action: "demo_failure"</code>. The <code>booking_logs</code> validator rejects it (error 121) after the reservation and the slot update were already written inside the transaction.</p>
+          <div class="tx-status idle" id="tx-status">Ready. No transaction run yet.</div>
+        </section>
+        <section class="panel">
+          <h2>Before and after</h2>
+          <table class="kv" id="tx-compare"><thead><tr><th>Value</th><th>Before</th><th>After</th></tr></thead><tbody></tbody></table>
+          <div class="probe" id="tx-probe"></div>
+        </section>
+        <section class="panel span2">
+          <h2>Steps of the last transaction</h2>
+          <ol class="steps" id="tx-steps"><li class="muted">Run a scenario to see each operation.</li></ol>
+        </section>
+        <section class="panel span2">
+          <div class="panel-head"><h2>Activity log</h2><button class="btn small ghost" id="tx-refresh">Refresh</button></div>
+          <table class="log"><thead><tr><th>Time</th><th>Scenario</th><th>Outcome</th><th>Detail</th></tr></thead><tbody id="tx-log"></tbody></table>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="drawer-backdrop" id="drawer" hidden><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"><div id="drawer-body"></div></aside></div>
+  <div class="modal-backdrop" id="modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <header><h2 id="modal-title"></h2><button class="icon-btn" data-close aria-label="Close">×</button></header>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
